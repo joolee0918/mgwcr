@@ -19,7 +19,8 @@ times are handled with the Breslow approximation.
 ## Installation
 
 ```r
-install.packages("path/to/mgwcr", repos = NULL, type = "source")
+# install.packages("remotes")
+remotes::install_github("joolee0918/mgwcr")
 ```
 
 The package needs a C++ compiler and the packages Rcpp, RcppArmadillo and
