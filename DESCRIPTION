@@ -1,0 +1,22 @@
+Package: mgwcr
+Type: Package
+Title: Multiscale Geographically Weighted Cox Regression
+Version: 0.1.0
+Authors@R: person("Jooyoung", "Lee", role = c("aut", "cre"),
+    email = "jooylee@cau.ac.kr")
+Description: Fits Cox proportional hazards models whose regression
+    coefficients vary over space. gwcr() uses one bandwidth for all
+    covariates (geographically weighted Cox regression); mgwcr() estimates a
+    separate bandwidth for every covariate by backfitting (multiscale
+    geographically weighted Cox regression). Bandwidths minimise the corrected
+    Akaike information criterion of the partial likelihood. Tied event times
+    are handled with the Breslow approximation.
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 3.5.0)
+Imports: Rcpp (>= 1.0.0), survival, stats, graphics, grDevices, parallel
+LinkingTo: Rcpp, RcppArmadillo
+Suggests: testthat (>= 3.0.0), sf
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
