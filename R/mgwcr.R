@@ -10,15 +10,17 @@
 #' the adjusted dependent variable by geographically weighted least squares,
 #' and its bandwidth is chosen by minimising the corrected AIC of the partial
 #' likelihood. Standard errors and effective numbers of parameters come from
-#' the hat matrices of the converged fit.
+#' the projection (hat) matrices, which are updated at every backfitting step
+#' as described in Section 2.4 of the paper; see the `hat` argument of
+#' [mgwcr_control()].
 #'
 #' @inheritParams gwcr
 #' @param bw Optional vector with one bandwidth per covariate (in the order
 #'   of the model matrix). If `NULL` (default) the bandwidths are estimated.
 #' @param se If `TRUE` (default) standard errors, the effective number of
-#'   parameters and the AICc are computed. This step solves a linear system
-#'   of size covariates x locations and is the slowest part for many
-#'   locations; set `se = FALSE` to skip it.
+#'   parameters and the AICc are computed. This step works with matrices of
+#'   size locations x observations for every covariate and is the slowest
+#'   part for many locations; set `se = FALSE` to skip it.
 #' @param control Convergence settings, see [mgwcr_control()].
 #'
 #' @return An object of class `"mgwcr"`: a list with, among others,
@@ -41,8 +43,8 @@ mgwcr <- function(formula, data, coords = NULL, location = NULL, dmat = NULL,
                   longlat = FALSE,
                   kernel = c("gaussian", "exponential", "bisquare"),
                   adaptive = FALSE, bw = NULL, center = TRUE, se = TRUE,
-                  aicc_type = c("standard", "gwr"),
-                  aicc_n = c("observations", "events"),
+                  aicc_type = c("gwr", "standard"),
+                  aicc_n = c("events", "observations"),
                   bw_range = NULL, control = mgwcr_control()) {
   kernel <- match.arg(kernel)
   aicc_type <- match.arg(aicc_type)
@@ -105,22 +107,32 @@ mgwcr <- function(formula, data, coords = NULL, location = NULL, dmat = NULL,
 #' @param tol_inner Tolerance of the inner (backfitting) loop: the relative
 #'   change of the log partial likelihood between two cycles.
 #' @param max_outer,max_inner Maximum numbers of outer iterations and of
-#'   backfitting cycles per outer iteration.
+#'   backfitting cycles per outer iteration (100 each, as in the simulation
+#'   study of the paper).
 #' @param bw_tol,bw_stable Within an outer iteration, the bandwidth of a
 #'   covariate is no longer searched once it has changed by less than `bw_tol`
 #'   in `bw_stable` consecutive cycles. The default `bw_tol` is 0.3% of the
 #'   largest distance between locations (one neighbour for adaptive kernels).
 #' @param max_start Maximum number of iterations of the single-bandwidth fit
 #'   that provides the starting values.
+#' @param hat How the projection (hat) matrices behind the standard errors
+#'   and the effective number of parameters are obtained. `"backfitting"`
+#'   (default) updates them at every backfitting step of the last outer
+#'   iteration, as in Section 2.4 and the simulation study of the paper.
+#'   `"fixed.point"` solves the equations that they satisfy at convergence
+#'   directly, for the final bandwidths; it is about twice as fast and agrees
+#'   with `"backfitting"` once the backfitting has converged.
 #'
 #' @return A list of settings to pass as `control` to [mgwcr()].
 #' @export
-mgwcr_control <- function(tol_outer = 1e-5, tol_inner = 1e-6, max_outer = 30,
-                          max_inner = 50, bw_tol = NULL, bw_stable = 5,
-                          max_start = 100) {
+mgwcr_control <- function(tol_outer = 1e-5, tol_inner = 1e-6, max_outer = 100,
+                          max_inner = 100, bw_tol = NULL, bw_stable = 5,
+                          max_start = 100,
+                          hat = c("backfitting", "fixed.point")) {
+  hat <- match.arg(hat)
   list(tol_outer = tol_outer, tol_inner = tol_inner, max_outer = max_outer,
        max_inner = max_inner, bw_tol = bw_tol, bw_stable = bw_stable,
-       max_start = max_start)
+       max_start = max_start, hat = hat)
 }
 
 # Fill in the default bandwidth-stability tolerance, which depends on the data.

@@ -39,6 +39,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// mgwcr_hat_matrix_backfitting_cpp
+Rcpp::List mgwcr_hat_matrix_backfitting_cpp(const arma::mat& x, const arma::vec& working_weight, const arma::uvec& location, const arma::mat& distance, const arma::vec& start_bandwidth, const arma::cube& cycle_bandwidth, int kernel, const arma::vec& adjusted_response);
+RcppExport SEXP _mgwcr_mgwcr_hat_matrix_backfitting_cpp(SEXP xSEXP, SEXP working_weightSEXP, SEXP locationSEXP, SEXP distanceSEXP, SEXP start_bandwidthSEXP, SEXP cycle_bandwidthSEXP, SEXP kernelSEXP, SEXP adjusted_responseSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type x(xSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type working_weight(working_weightSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type location(locationSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type distance(distanceSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type start_bandwidth(start_bandwidthSEXP);
+    Rcpp::traits::input_parameter< const arma::cube& >::type cycle_bandwidth(cycle_bandwidthSEXP);
+    Rcpp::traits::input_parameter< int >::type kernel(kernelSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type adjusted_response(adjusted_responseSEXP);
+    rcpp_result_gen = Rcpp::wrap(mgwcr_hat_matrix_backfitting_cpp(x, working_weight, location, distance, start_bandwidth, cycle_bandwidth, kernel, adjusted_response));
+    return rcpp_result_gen;
+END_RCPP
+}
 // kernel_weight_matrix_cpp
 arma::mat kernel_weight_matrix_cpp(const arma::mat& distance, const arma::vec& bandwidth, int kernel);
 RcppExport SEXP _mgwcr_kernel_weight_matrix_cpp(SEXP distanceSEXP, SEXP bandwidthSEXP, SEXP kernelSEXP) {
@@ -107,6 +125,7 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_mgwcr_cox_working_cpp", (DL_FUNC) &_mgwcr_cox_working_cpp, 3},
     {"_mgwcr_mgwcr_hat_matrix_cpp", (DL_FUNC) &_mgwcr_mgwcr_hat_matrix_cpp, 5},
+    {"_mgwcr_mgwcr_hat_matrix_backfitting_cpp", (DL_FUNC) &_mgwcr_mgwcr_hat_matrix_backfitting_cpp, 8},
     {"_mgwcr_kernel_weight_matrix_cpp", (DL_FUNC) &_mgwcr_kernel_weight_matrix_cpp, 3},
     {"_mgwcr_local_partial_likelihood_cpp", (DL_FUNC) &_mgwcr_local_partial_likelihood_cpp, 10},
     {"_mgwcr_local_regression_single_cpp", (DL_FUNC) &_mgwcr_local_regression_single_cpp, 5},

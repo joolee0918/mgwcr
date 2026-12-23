@@ -9,6 +9,10 @@ mgwcr_hat_matrix_cpp <- function(x, working_weight, location, weights, adjusted_
     .Call(`_mgwcr_mgwcr_hat_matrix_cpp`, x, working_weight, location, weights, adjusted_response)
 }
 
+mgwcr_hat_matrix_backfitting_cpp <- function(x, working_weight, location, distance, start_bandwidth, cycle_bandwidth, kernel, adjusted_response) {
+    .Call(`_mgwcr_mgwcr_hat_matrix_backfitting_cpp`, x, working_weight, location, distance, start_bandwidth, cycle_bandwidth, kernel, adjusted_response)
+}
+
 kernel_weight_matrix_cpp <- function(distance, bandwidth, kernel) {
     .Call(`_mgwcr_kernel_weight_matrix_cpp`, distance, bandwidth, kernel)
 }

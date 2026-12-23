@@ -27,7 +27,8 @@
 \item{which}{Names of the covariates to draw; all by default.}
 
 \item{significant_only}{If \code{TRUE}, locations whose coefficient does not
-differ from zero at the 5\% level are drawn as small grey points.}
+differ from zero at the 5\% level, adjusted for multiple testing as in
+\code{\link[=adjusted_alpha]{adjusted_alpha()}}, are drawn as small grey points.}
 
 \item{cex}{Size of the points.}
 

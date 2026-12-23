@@ -37,11 +37,11 @@
 #'   The model has no intercept, so with spatially varying coefficients the
 #'   centring changes the fitted hazard; centring is recommended.
 #' @param aicc_type Penalty of the corrected AIC, with `K` the effective number
-#'   of parameters: `"standard"` (default) is
-#'   `-2 logPL + 2K + 2K(K + 1) / (n - K - 1)`; `"gwr"` is the form used for
-#'   geographically weighted regression, `-2 logPL + 2n(K + 1) / (n - K - 2)`.
+#'   of parameters: `"gwr"` (default) is the form used for geographically
+#'   weighted regression, `-2 logPL + 2n(K + 1) / (n - K - 2)`; `"standard"`
+#'   is `-2 logPL + 2K + 2K(K + 1) / (n - K - 1)`.
 #' @param aicc_n Sample size `n` in the corrected AIC: the number of
-#'   `"observations"` (default) or the number of `"events"`. In a Cox model
+#'   `"events"` (default) or the number of `"observations"`. In a Cox model
 #'   the information comes from the events, so `"events"` penalises model
 #'   complexity more strongly when many observations are censored.
 #' @param bw_range Optional interval `c(lower, upper)` in which the bandwidth
@@ -70,8 +70,8 @@ gwcr <- function(formula, data, coords = NULL, location = NULL, dmat = NULL,
                  kernel = c("gaussian", "exponential", "bisquare"),
                  adaptive = FALSE, bw = NULL,
                  estimator = c("local.scoring", "local.likelihood"),
-                 center = TRUE, aicc_type = c("standard", "gwr"),
-                 aicc_n = c("observations", "events"),
+                 center = TRUE, aicc_type = c("gwr", "standard"),
+                 aicc_n = c("events", "observations"),
                  bw_range = NULL, max_iter = 100, tol = 1e-5) {
   kernel <- match.arg(kernel)
   estimator <- match.arg(estimator)

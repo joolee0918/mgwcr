@@ -4,18 +4,24 @@
 \alias{local_estimates}
 \title{Local coefficient estimates as a data frame}
 \usage{
-local_estimates(object)
+local_estimates(object, alpha = 0.05)
 }
 \arguments{
 \item{object}{A fit from \code{\link[=gwcr]{gwcr()}} or \code{\link[=mgwcr]{mgwcr()}}.}
+
+\item{alpha}{Significance level before the adjustment for multiple testing.}
 }
 \value{
 A data frame. For a covariate \code{age} the columns are \code{age},
-\code{age.se}, \code{age.z} and \code{age.p}.
+\code{age.se}, \code{age.z}, \code{age.p} (not adjusted), \code{age.p.adjusted} (\code{age.p}
+multiplied by the number of independent tests of \code{\link[=adjusted_alpha]{adjusted_alpha()}}, at
+most 1) and \code{age.significant} (\code{age.p.adjusted} below \code{alpha}).
 }
 \description{
 Returns one row per location with its coordinates, the number of
 observations and events, and for every covariate the estimate, standard
-error, z statistic and two-sided p-value. The result is convenient for
-merging with a map layer.
+error, z statistic, two-sided p-value, the p-value adjusted for multiple
+testing and whether the coefficient differs from zero after that
+adjustment (see \code{\link[=adjusted_alpha]{adjusted_alpha()}}). The result is convenient for merging
+with a map layer.
 }

@@ -14,6 +14,10 @@
 #          < tol_outer                                                   (Eq. 10)
 # A covariate's bandwidth is frozen for the rest of an outer iteration once it
 # has changed by less than `bw_tol` in `bw_stable` consecutive cycles.
+#
+# Standard errors and effective numbers of parameters come from the
+# projection matrices of the last outer iteration (Section 2.4), see
+# `projection_matrices()` at the end of this file.
 fit_mgwcr_backfitting <- function(x, time, status, locations,
                                   start_coefficients, start_bandwidth, start_enp,
                                   fixed_bandwidth = NULL, search_range, control,
@@ -48,6 +52,7 @@ fit_mgwcr_backfitting <- function(x, time, status, locations,
     bandwidth <- initial_bandwidth
     frozen <- rep(!search_bandwidths, p)
     stable_cycles <- integer(p)
+    cycle_bandwidths <- list()   # bandwidths used in every cycle
 
     inner_cycle <- 0
     inner_change <- Inf
@@ -97,6 +102,7 @@ fit_mgwcr_backfitting <- function(x, time, status, locations,
       inner_change <- abs(1 - loglik_previous / loglik_new)
       loglik_previous <- loglik_new
       inner_cycle <- inner_cycle + 1
+      cycle_bandwidths[[inner_cycle]] <- bandwidth
     }
 
     inner_cycles_total <- inner_cycles_total + inner_cycle
@@ -121,17 +127,62 @@ fit_mgwcr_backfitting <- function(x, time, status, locations,
   )
 
   if (compute_se) {
-    kernel_weights <- array(0, c(locations$n_locations, locations$n_locations, p))
-    for (j in seq_len(p)) {
-      kernel_weights[, , j] <- location_weights(locations, bandwidth[j])
-    }
-    adjusted_response <- eta + working$score / working$weight
-    hat <- mgwcr_hat_matrix_cpp(x, working$weight, index - 1L, kernel_weights,
-                                adjusted_response)
+    last_outer_iteration <- list(score = score, weight = weight, eta = eta_at_start,
+                                 cycle_bandwidths = cycle_bandwidths)
+    # Settings stored by an earlier version of the package have no `hat`.
+    hat_method <- if (is.null(control$hat)) "backfitting" else control$hat
+    hat <- projection_matrices(x, locations, hat_method, start_bandwidth,
+                               bandwidth, working, eta, last_outer_iteration)
     result$se <- hat$se
     result$enp_by_covariate <- as.numeric(hat$enp)
     result$enp <- sum(hat$enp)
     result$aicc <- information_criterion(loglik, result$enp)
   }
   result
+}
+
+# Projection (hat) matrices of the fitted model; they give the standard
+# errors and the effective number of parameters of every covariate.
+#
+#   method = "backfitting": the matrices are updated at every backfitting step
+#     of the last outer iteration (Eqs. 12-14), starting from the regression
+#     of the adjusted dependent variable on all covariates with the common
+#     starting bandwidth.  They use the score and working weights that were
+#     held fixed during that outer iteration.
+#   method = "fixed.point": the equations that the matrices satisfy at
+#     convergence (Eq. 13) are solved directly, for the final bandwidths and
+#     the working weights of the final fit.
+#
+# The two agree once the backfitting has converged.
+projection_matrices <- function(x, locations, method, start_bandwidth,
+                                final_bandwidth, final_working, final_eta,
+                                last_outer_iteration) {
+  p <- ncol(x)
+  n_locations <- locations$n_locations
+  location_index <- locations$index - 1L
+
+  if (method == "fixed.point") {
+    kernel_weights <- array(0, c(n_locations, n_locations, p))
+    for (j in seq_len(p)) {
+      kernel_weights[, , j] <- location_weights(locations, final_bandwidth[j])
+    }
+    adjusted_response <- final_eta + final_working$score / final_working$weight
+    return(mgwcr_hat_matrix_cpp(x, final_working$weight, location_index,
+                                kernel_weights, adjusted_response))
+  }
+
+  # One bandwidth per location, covariate and backfitting cycle.
+  cycles <- last_outer_iteration$cycle_bandwidths
+  bandwidth_by_cycle <- array(0, c(n_locations, p, length(cycles)))
+  for (cycle in seq_along(cycles)) {
+    for (j in seq_len(p)) {
+      bandwidth_by_cycle[, j, cycle] <- location_bandwidths(locations, cycles[[cycle]][j])
+    }
+  }
+  weight <- last_outer_iteration$weight
+  adjusted_response <- last_outer_iteration$eta + last_outer_iteration$score / weight
+  mgwcr_hat_matrix_backfitting_cpp(x, weight, location_index, locations$distance,
+                                   location_bandwidths(locations, start_bandwidth),
+                                   bandwidth_by_cycle, kernel_codes[[locations$kernel]],
+                                   adjusted_response)
 }

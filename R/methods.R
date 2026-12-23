@@ -2,29 +2,97 @@
 #'
 #' Returns one row per location with its coordinates, the number of
 #' observations and events, and for every covariate the estimate, standard
-#' error, z statistic and two-sided p-value. The result is convenient for
-#' merging with a map layer.
+#' error, z statistic, two-sided p-value, the p-value adjusted for multiple
+#' testing and whether the coefficient differs from zero after that
+#' adjustment (see [adjusted_alpha()]). The result is convenient for merging
+#' with a map layer.
 #'
 #' @param object A fit from [gwcr()] or [mgwcr()].
+#' @param alpha Significance level before the adjustment for multiple testing.
 #'
 #' @return A data frame. For a covariate `age` the columns are `age`,
-#'   `age.se`, `age.z` and `age.p`.
+#'   `age.se`, `age.z`, `age.p` (not adjusted), `age.p.adjusted` (`age.p`
+#'   multiplied by the number of independent tests of [adjusted_alpha()], at
+#'   most 1) and `age.significant` (`age.p.adjusted` below `alpha`).
 #' @export
-local_estimates <- function(object) {
+local_estimates <- function(object, alpha = 0.05) {
   stopifnot(inherits(object, c("gwcr", "mgwcr")))
   estimates <- object$locations
+  has_se <- !is.null(object$se)
+  if (has_se) {
+    adjusted_level <- adjusted_alpha(object, alpha)
+  }
   for (covariate in colnames(object$coefficients)) {
     estimate <- object$coefficients[, covariate]
     estimates[[covariate]] <- estimate
-    if (!is.null(object$se)) {
+    if (has_se) {
       se <- object$se[, covariate]
+      p_value <- 2 * stats::pnorm(-abs(estimate / se))
       estimates[[paste0(covariate, ".se")]] <- se
       estimates[[paste0(covariate, ".z")]] <- estimate / se
-      estimates[[paste0(covariate, ".p")]] <- 2 * stats::pnorm(-abs(estimate / se))
+      # Comparing p with alpha / tests is the same as comparing p * tests
+      # with alpha.
+      independent_tests <- alpha / adjusted_level[[covariate]]
+      adjusted_p_value <- pmin(p_value * independent_tests, 1)
+      estimates[[paste0(covariate, ".p")]] <- p_value
+      estimates[[paste0(covariate, ".p.adjusted")]] <- adjusted_p_value
+      estimates[[paste0(covariate, ".significant")]] <- adjusted_p_value < alpha
     }
   }
   rownames(estimates) <- NULL
   estimates
+}
+
+#' Significance level adjusted for multiple testing
+#'
+#' A local coefficient is tested at every location, so some tests are
+#' significant by chance. Following da Silva and Fotheringham (2016), the
+#' significance level is divided by the number of independent tests that the
+#' coefficient surface amounts to, measured by its effective number of
+#' parameters (ENP):
+#'
+#' * [mgwcr()]: `alpha / ENP_j`, with `ENP_j` the effective number of
+#'   parameters of covariate `j` (Yu et al. 2020). A constant surface has
+#'   `ENP_j` close to 1 and is tested at about `alpha`; a more local surface
+#'   is tested at a stricter level.
+#' * [gwcr()]: `alpha / (ENP / p)`, with `ENP` the effective number of
+#'   parameters of the model and `p` the number of covariates, the same for
+#'   every covariate.
+#'
+#' An ENP below 1 is treated as 1, so that no coefficient is tested more
+#' leniently than `alpha`.
+#'
+#' @param object A fit from [gwcr()] or [mgwcr()] with standard errors.
+#' @param alpha Significance level before the adjustment.
+#'
+#' @return A named vector with one adjusted significance level per covariate.
+#'
+#' @references
+#' da Silva, A. R. and Fotheringham, A. S. (2016). The multiple testing issue
+#' in geographically weighted regression. *Geographical Analysis*, 48, 233-247.
+#'
+#' Yu, H., Fotheringham, A. S., Li, Z., Oshan, T., Kang, W. and Wolf, L. J.
+#' (2020). Inference in multiscale geographically weighted regression.
+#' *Geographical Analysis*, 52, 87-106.
+#'
+#' @examples
+#' sim <- simulate_mgwcr(scenario = 2, grid_size = 12, seed = 1)
+#' fit <- mgwcr(Surv(time, status) ~ x1 + x2 + x3, data = sim, coords = c("u", "v"))
+#' adjusted_alpha(fit)
+#' @export
+adjusted_alpha <- function(object, alpha = 0.05) {
+  stopifnot(inherits(object, c("gwcr", "mgwcr")))
+  covariates <- colnames(object$coefficients)
+  if (inherits(object, "mgwcr")) {
+    surface_enp <- object$enp_by_covariate
+  } else {
+    surface_enp <- rep(object$enp / length(covariates), length(covariates))
+  }
+  if (is.null(surface_enp) || anyNA(surface_enp)) {
+    stop("The fit has no effective number of parameters; refit with se = TRUE.")
+  }
+  independent_tests <- pmax(surface_enp, 1)
+  stats::setNames(alpha / independent_tests, covariates)
 }
 
 #' Local coefficients of a fitted model
@@ -100,7 +168,8 @@ model_label <- function(fit) {
 #'
 #' `print()` shows the bandwidths and the fit statistics; `summary()` adds the
 #' distribution of every local coefficient over the locations and the number
-#' of locations at which it differs from zero at the 5% level.
+#' of locations at which it differs from zero at the 5% level, without and
+#' with the adjustment for multiple testing of [adjusted_alpha()].
 #'
 #' @param x,object A fit from [gwcr()] or [mgwcr()].
 #' @param digits Number of significant digits to print.
@@ -230,7 +299,8 @@ print_convergence <- function(object) {
 }
 
 # Distribution of every local coefficient, the global estimate, and the number
-# of locations with |z| > 1.96.
+# of locations where it differs from zero at the 5% level: not adjusted, and
+# adjusted for multiple testing (see adjusted_alpha()).
 coefficient_table <- function(object) {
   coefficients <- object$coefficients
   quantiles <- t(apply(coefficients, 2, stats::quantile,
@@ -240,9 +310,12 @@ coefficient_table <- function(object) {
                       Global = unname(object$global$coefficients),
                       check.names = FALSE, row.names = NULL)
   if (!is.null(object$se)) {
-    z <- coefficients / object$se
-    significant <- abs(z) > stats::qnorm(0.975)
-    table[["Locations with p < 0.05"]] <- colSums(significant, na.rm = TRUE)
+    p_value <- 2 * stats::pnorm(-abs(coefficients / object$se))
+    adjusted_level <- adjusted_alpha(object, alpha = 0.05)
+    below_adjusted_level <- sweep(p_value, 2, adjusted_level, FUN = "<")
+    table[["Locations with p < 0.05"]] <- colSums(p_value < 0.05, na.rm = TRUE)
+    table[["Adjusted for multiple testing"]] <- colSums(below_adjusted_level,
+                                                        na.rm = TRUE)
   }
   table
 }
@@ -267,7 +340,8 @@ format_numeric_columns <- function(table, digits) {
 #' @param x A fit from [gwcr()] or [mgwcr()].
 #' @param which Names of the covariates to draw; all by default.
 #' @param significant_only If `TRUE`, locations whose coefficient does not
-#'   differ from zero at the 5% level are drawn as small grey points.
+#'   differ from zero at the 5% level, adjusted for multiple testing as in
+#'   [adjusted_alpha()], are drawn as small grey points.
 #' @param cex Size of the points.
 #' @param ... Further arguments passed to [graphics::plot()].
 #' @return `x`, invisibly.
@@ -295,7 +369,8 @@ plot.mgwcr <- function(x, which = colnames(x$coefficients),
     colour <- palette[colour_index]
     size <- rep(cex, length(estimate))
     if (significant_only && !is.null(x$se)) {
-      not_significant <- abs(estimate / x$se[, covariate]) <= stats::qnorm(0.975)
+      p_value <- 2 * stats::pnorm(-abs(estimate / x$se[, covariate]))
+      not_significant <- p_value >= adjusted_alpha(x)[[covariate]]
       colour[not_significant] <- "grey80"
       size[not_significant] <- cex / 2
     }

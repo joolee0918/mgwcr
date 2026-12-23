@@ -1,7 +1,7 @@
 Package: mgwcr
 Type: Package
 Title: Multiscale Geographically Weighted Cox Regression
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Jooyoung", "Lee", role = c("aut", "cre"),
     email = "jooylee@cau.ac.kr")
 Description: Fits Cox proportional hazards models whose regression

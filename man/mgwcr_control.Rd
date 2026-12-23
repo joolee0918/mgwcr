@@ -7,11 +7,12 @@
 mgwcr_control(
   tol_outer = 1e-05,
   tol_inner = 1e-06,
-  max_outer = 30,
-  max_inner = 50,
+  max_outer = 100,
+  max_inner = 100,
   bw_tol = NULL,
   bw_stable = 5,
-  max_start = 100
+  max_start = 100,
+  hat = c("backfitting", "fixed.point")
 )
 }
 \arguments{
@@ -22,7 +23,8 @@ fitted additive terms between two outer iterations.}
 change of the log partial likelihood between two cycles.}
 
 \item{max_outer, max_inner}{Maximum numbers of outer iterations and of
-backfitting cycles per outer iteration.}
+backfitting cycles per outer iteration (100 each, as in the simulation
+study of the paper).}
 
 \item{bw_tol, bw_stable}{Within an outer iteration, the bandwidth of a
 covariate is no longer searched once it has changed by less than \code{bw_tol}
@@ -31,6 +33,14 @@ largest distance between locations (one neighbour for adaptive kernels).}
 
 \item{max_start}{Maximum number of iterations of the single-bandwidth fit
 that provides the starting values.}
+
+\item{hat}{How the projection (hat) matrices behind the standard errors
+and the effective number of parameters are obtained. \code{"backfitting"}
+(default) updates them at every backfitting step of the last outer
+iteration, as in Section 2.4 and the simulation study of the paper.
+\code{"fixed.point"} solves the equations that they satisfy at convergence
+directly, for the final bandwidths; it is about twice as fast and agrees
+with \code{"backfitting"} once the backfitting has converged.}
 }
 \value{
 A list of settings to pass as \code{control} to \code{\link[=mgwcr]{mgwcr()}}.

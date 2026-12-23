@@ -32,5 +32,6 @@ list with the tables \code{bandwidth}, \code{coefficients} and \code{fit}.
 \description{
 \code{print()} shows the bandwidths and the fit statistics; \code{summary()} adds the
 distribution of every local coefficient over the locations and the number
-of locations at which it differs from zero at the 5\% level.
+of locations at which it differs from zero at the 5\% level, without and
+with the adjustment for multiple testing of \code{\link[=adjusted_alpha]{adjusted_alpha()}}.
 }

@@ -9,12 +9,16 @@ models whose coefficients vary over space.
 | `mgwcr()` | one bandwidth per covariate (backfitting) |
 | `summary()`, `coef()`, `local_estimates()`, `plot()` | report a fit |
 | `compare_models()` | global Cox, GWCR and MGWCR side by side |
+| `adjusted_alpha()` | significance level adjusted for multiple testing |
 | `mc_test()` | Monte Carlo test of whether coefficients vary over space |
 | `simulate_mgwcr()` | data from the two simulation designs of the paper |
 | `gw_distance()` | Euclidean or great-circle distance matrix |
 
-Bandwidths minimise the corrected AIC of the partial likelihood. Tied event
-times are handled with the Breslow approximation.
+Bandwidths minimise the corrected AIC of the partial likelihood,
+`-2 logPL + 2n(K + 1) / (n - K - 2)`, where `K` is the effective number of
+parameters and `n` the number of events (see `aicc_type` and `aicc_n` for
+the alternatives). Tied event times are handled with the Breslow
+approximation.
 
 ## Installation
 
@@ -79,12 +83,19 @@ Useful options:
   supported only if its AICc is clearly below that of the global Cox model.
 * `mc_test()` checks whether the improvement exceeds what the fitting
   procedure produces by chance when locations are shuffled.
+* Every location is tested separately, so `local_estimates()`, `summary()`
+  and `plot(significant_only = TRUE)` compare the p-values with the level of
+  `adjusted_alpha()`: 0.05 divided by the effective number of parameters of
+  the coefficient surface (da Silva and Fotheringham, 2016).
 
 ## Notes
 
 * Covariates are centred by default. The model has no intercept, so with
   spatially varying coefficients the centring affects the fitted hazard.
 * Standard errors use the diagonal of the information matrix of the linear
-  predictor, as in the paper. For `mgwcr()` they require solving a linear
-  system of size covariates x locations; with thousands of locations use
-  `se = FALSE` first.
+  predictor, as in the paper. For `mgwcr()` they come from projection
+  matrices that are updated at every backfitting step (Section 2.4 of the
+  paper). This is the slowest part for many locations; with thousands of
+  locations use `se = FALSE` first. `mgwcr_control(hat = "fixed.point")`
+  solves for the matrices at convergence instead, which is about twice as
+  fast and gives nearly the same values.

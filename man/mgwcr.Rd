@@ -16,8 +16,8 @@ mgwcr(
   bw = NULL,
   center = TRUE,
   se = TRUE,
-  aicc_type = c("standard", "gwr"),
-  aicc_n = c("observations", "events"),
+  aicc_type = c("gwr", "standard"),
+  aicc_n = c("events", "observations"),
   bw_range = NULL,
   control = mgwcr_control()
 )
@@ -62,17 +62,17 @@ The model has no intercept, so with spatially varying coefficients the
 centring changes the fitted hazard; centring is recommended.}
 
 \item{se}{If \code{TRUE} (default) standard errors, the effective number of
-parameters and the AICc are computed. This step solves a linear system
-of size covariates x locations and is the slowest part for many
-locations; set \code{se = FALSE} to skip it.}
+parameters and the AICc are computed. This step works with matrices of
+size locations x observations for every covariate and is the slowest
+part for many locations; set \code{se = FALSE} to skip it.}
 
 \item{aicc_type}{Penalty of the corrected AIC, with \code{K} the effective number
-of parameters: \code{"standard"} (default) is
-\verb{-2 logPL + 2K + 2K(K + 1) / (n - K - 1)}; \code{"gwr"} is the form used for
-geographically weighted regression, \verb{-2 logPL + 2n(K + 1) / (n - K - 2)}.}
+of parameters: \code{"gwr"} (default) is the form used for geographically
+weighted regression, \verb{-2 logPL + 2n(K + 1) / (n - K - 2)}; \code{"standard"}
+is \verb{-2 logPL + 2K + 2K(K + 1) / (n - K - 1)}.}
 
 \item{aicc_n}{Sample size \code{n} in the corrected AIC: the number of
-\code{"observations"} (default) or the number of \code{"events"}. In a Cox model
+\code{"events"} (default) or the number of \code{"observations"}. In a Cox model
 the information comes from the events, so \code{"events"} penalises model
 complexity more strongly when many observations are censored.}
 
@@ -101,7 +101,9 @@ of \code{\link[=gwcr]{gwcr()}}, each covariate in turn is regressed on the parti
 the adjusted dependent variable by geographically weighted least squares,
 and its bandwidth is chosen by minimising the corrected AIC of the partial
 likelihood. Standard errors and effective numbers of parameters come from
-the hat matrices of the converged fit.
+the projection (hat) matrices, which are updated at every backfitting step
+as described in Section 2.4 of the paper; see the \code{hat} argument of
+\code{\link[=mgwcr_control]{mgwcr_control()}}.
 }
 \examples{
 # Scenario 2 of the paper on a small grid: constant, smooth and local effect

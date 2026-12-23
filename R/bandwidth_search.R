@@ -3,12 +3,12 @@
 # Returns a function (loglik, enp) -> AICc for the chosen penalty and sample
 # size, where enp (K) is the effective number of parameters:
 #
-#   type "standard"  -2 logPL + 2K + 2K(K + 1) / (n - K - 1)      (Eq. 8)
-#   type "gwr"       -2 logPL + 2n(K + 1) / (n - K - 2)
+#   type "gwr"       -2 logPL + 2n(K + 1) / (n - K - 2)           (default)
+#   type "standard"  -2 logPL + 2K + 2K(K + 1) / (n - K - 1)
 #
 # The "gwr" form is the one used for geographically weighted regression
 # (Hurvich, Simonoff and Tsai 1998); it equals the standard form with one more
-# parameter.  `n` is the number of observations or the number of events.
+# parameter.  `n` is the number of events (default) or of observations.
 # Models with too many parameters for the sample size get Inf.
 aicc_function <- function(type, n) {
   force(type)

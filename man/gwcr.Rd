@@ -16,8 +16,8 @@ gwcr(
   bw = NULL,
   estimator = c("local.scoring", "local.likelihood"),
   center = TRUE,
-  aicc_type = c("standard", "gwr"),
-  aicc_n = c("observations", "events"),
+  aicc_type = c("gwr", "standard"),
+  aicc_n = c("events", "observations"),
   bw_range = NULL,
   max_iter = 100,
   tol = 1e-05
@@ -69,12 +69,12 @@ The model has no intercept, so with spatially varying coefficients the
 centring changes the fitted hazard; centring is recommended.}
 
 \item{aicc_type}{Penalty of the corrected AIC, with \code{K} the effective number
-of parameters: \code{"standard"} (default) is
-\verb{-2 logPL + 2K + 2K(K + 1) / (n - K - 1)}; \code{"gwr"} is the form used for
-geographically weighted regression, \verb{-2 logPL + 2n(K + 1) / (n - K - 2)}.}
+of parameters: \code{"gwr"} (default) is the form used for geographically
+weighted regression, \verb{-2 logPL + 2n(K + 1) / (n - K - 2)}; \code{"standard"}
+is \verb{-2 logPL + 2K + 2K(K + 1) / (n - K - 1)}.}
 
 \item{aicc_n}{Sample size \code{n} in the corrected AIC: the number of
-\code{"observations"} (default) or the number of \code{"events"}. In a Cox model
+\code{"events"} (default) or the number of \code{"observations"}. In a Cox model
 the information comes from the events, so \code{"events"} penalises model
 complexity more strongly when many observations are censored.}
 
